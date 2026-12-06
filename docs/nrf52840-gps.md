@@ -97,7 +97,18 @@ accuracy of 0.1 s. Without PPS wired the beacon still works.
 1. Download `rid-beacon-nrf52840-promicro-v<version>.uf2` from Releases.
 2. Connect the board over USB and short **RST to GND twice quickly** (or
    double-press the reset button). A USB drive appears (`NICENANO` or similar).
-3. Copy the `.uf2` file to it. The board restarts with the new firmware.
+3. Open `INFO_UF2.TXT` on that drive. It must say **`SoftDevice: S140 6.1.1`**:
+   the image starts at `0x26000`, which matches only that SoftDevice. With
+   S140 7.x do not copy it (a separate build is needed).
+4. Copy the `.uf2` file to it. The board restarts with the new firmware.
+
+Updating the bootloader is optional (factory 0.6.x works). To do it, copy
+`update-nice_nano_bootloader-<version>_nosd.uf2` from
+[Adafruit_nRF52_Bootloader releases](https://github.com/adafruit/Adafruit_nRF52_Bootloader/releases)
+to the drive the same way; `_nosd` keeps the SoftDevice. A board that shows no
+drive at all has no bootloader: it needs an SWD programmer (J-Link, ST-Link,
+Pico debugprobe) on the SWDIO/SWCLK pads and the full
+`nice_nano_bootloader-<version>_s140_6.1.1.hex`.
 
 ## Console
 
@@ -262,8 +273,18 @@ czasu 0,1 s. Bez podłączonego PPS beacon też działa.
 1. Pobierz `rid-beacon-nrf52840-promicro-v<wersja>.uf2` z Releases.
 2. Podłącz płytkę przez USB i **dwa razy szybko zewrzyj RST z GND** (albo
    dwa razy naciśnij reset). Pojawi się dysk USB (`NICENANO` lub podobny).
-3. Skopiuj na niego plik `.uf2`. Płytka sama się zrestartuje z nowym
+3. Otwórz `INFO_UF2.TXT` na tym dysku. Musi tam być **`SoftDevice: S140 6.1.1`**:
+   obraz zaczyna się od `0x26000`, co pasuje tylko do tego SoftDevice'a. Przy
+   S140 7.x nie kopiuj go (potrzebny osobny build).
+4. Skopiuj na niego plik `.uf2`. Płytka sama się zrestartuje z nowym
    firmware'em.
+
+Aktualizacja bootloadera jest opcjonalna (fabryczny 0.6.x działa). Żeby ją
+zrobić, skopiuj w ten sam sposób plik `update-nice_nano_bootloader-<wersja>_nosd.uf2`
+z [releases Adafruit_nRF52_Bootloader](https://github.com/adafruit/Adafruit_nRF52_Bootloader/releases);
+`_nosd` zostawia SoftDevice. Płytka, która w ogóle nie pokazuje dysku, nie ma
+bootloadera: potrzebny programator SWD (J-Link, ST-Link, Pico debugprobe) na
+padach SWDIO/SWCLK i pełny `nice_nano_bootloader-<wersja>_s140_6.1.1.hex`.
 
 ## Konsola
 
