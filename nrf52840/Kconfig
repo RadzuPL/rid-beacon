@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: Apache-2.0
+mainmenu "rid-beacon (nRF52840)"
+
+menu "rid-beacon"
+
+config RID_GPS_MIN_SATS
+	int "Minimum satellites for a usable fix"
+	default 5
+	range 4 20
+
+config RID_GPS_MAX_HDOP_X10
+	int "Maximum HDOP x10 for a usable fix"
+	default 40
+	range 10 200
+	help
+	  40 = HDOP 4.0. Worse geometry is treated as no fix.
+
+config RID_GPS_UERE_M
+	int "Assumed GPS range error (m) for the accuracy fields"
+	default 4
+	range 1 20
+	help
+	  The NMEA output has no real accuracy estimate. Horizontal accuracy
+	  is reported as HDOP x this value, vertical as VDOP x this value.
+
+config RID_GPS_REQUIRE_PPS
+	bool "Treat the fix as invalid without PPS pulses"
+	default n
+	help
+	  The ATGM336H only pulses PPS while it has a fix. Enable this if PPS
+	  is wired and you want it as a second opinion.
+
+config RID_NOFIX_SEND_UNKNOWN_LOCATION
+	bool "Without a fix, send a Location message with every field unknown"
+	default y
+	help
+	  y: the Location message keeps coming, with latitude/longitude 0
+	  (the standard's "no value") and unknown altitude/speed.
+	  n: no Location message at all until the fix is back.
+	  Either way, no invented position is ever transmitted.
+
+config RID_BLE_LONG_RANGE
+	bool "Also broadcast BLE 5 Long Range (Coded PHY)"
+	default y
+
+endmenu
+
+source "Kconfig.zephyr"

@@ -1,0 +1,154 @@
+name: build
+
+# Every push builds all images. Releases are automatic: a push to main whose
+# version.txt has no tag v<version> yet builds everything and publishes the
+# GitHub release (the tag is created by the release step). To release, bump
+# version.txt in a PR and merge it.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          v="$(tr -d '[:space:]' < version.txt)"
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::bad version.txt: '$v'"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          release=false
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            if git ls-remote --exit-code --tags origin "refs/tags/v$v" >/dev/null; then
+              echo "v$v already released, nothing to publish"
+            else
+              release=true
+              echo "v$v not released yet, will publish"
+            fi
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: NMEA parser and fix gate (ASan + UBSan)
+        run: |
+          cc -g -Wall -Wextra -Werror -fsanitize=address,undefined -Inrf52840/src \
+            nrf52840/test_host/test_nmea.c nrf52840/src/nmea.c nrf52840/src/fix.c -lm -o test_nmea
+          ./test_nmea
+      - name: Python tools
+        run: python3 -m py_compile tools/*.py
+
+  esp32:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [esp32, esp32s3, esp32c3, esp32c6]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Build
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.5
+          target: ${{ matrix.target }}
+          path: esp32
+          command: >-
+            idf.py build &&
+            cd build &&
+            python -m esptool --chip ${{ matrix.target }} merge_bin
+            -o ../rid-beacon-${{ matrix.target }}.bin @flash_args
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rid-beacon-${{ matrix.target }}
+          path: esp32/rid-beacon-${{ matrix.target }}.bin
+          if-no-files-found: error
+
+  nrf52840:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Pro Micro nRF52840 / nice!nano clones with the Adafruit UF2 bootloader
+          - { board: promicro_nrf52840/nrf52840/uf2, image: nrf52840-promicro, file: zephyr.uf2, ext: uf2 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: rid-beacon
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Zephyr workspace (west.yml) and SDK
+        uses: zephyrproject-rtos/action-zephyr-setup@v1
+        with:
+          app-path: rid-beacon
+          toolchains: arm-zephyr-eabi
+      - name: Build
+        run: |
+          west build -b ${{ matrix.board }} -d build rid-beacon/nrf52840
+          cp build/zephyr/${{ matrix.file }} rid-beacon-${{ matrix.image }}.${{ matrix.ext }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rid-beacon-${{ matrix.image }}
+          path: rid-beacon-${{ matrix.image }}.${{ matrix.ext }}
+          if-no-files-found: error
+
+  release:
+    if: needs.version.outputs.release == 'true'
+    needs: [version, host-tests, esp32, nrf52840]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: v${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Put the version into the file names
+        run: |
+          cd dist
+          for f in *.bin *.uf2; do mv "$f" "${f%.*}-${TAG}.${f##*.}"; done
+      - name: Manifest and checksums
+        run: |
+          python3 tools/make_manifest.py "$TAG" dist/manifest.json dist/rid-beacon-*
+          (cd dist && sha256sum rid-beacon-* > SHA256SUMS.txt)
+      - name: Release notes
+        run: |
+          sed -e "s|__VERSION__|${TAG}|g" \
+              -e "s|__TREE__|${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/${TAG}|g" \
+              .github/release-notes.md > dist/release-notes.md
+          ls -la dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          name: rid-beacon ${{ env.TAG }}
+          body_path: dist/release-notes.md
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/rid-beacon-*
+            dist/manifest.json
+            dist/SHA256SUMS.txt

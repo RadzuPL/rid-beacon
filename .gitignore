@@ -1,0 +1,7 @@
+esp32/build/
+esp32/sdkconfig
+esp32/sdkconfig.old
+build/
+*.bin
+*.uf2
+dist/

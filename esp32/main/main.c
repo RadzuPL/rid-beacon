@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// rid-test-beacon: transmits a FAKE drone over Direct Remote ID for bench
-// testing the esphome-rid sniffer. Wi-Fi beacon, Wi-Fi NAN, BLE 4 legacy and
+// rid-beacon (ESP32): transmits a FAKE drone over Direct Remote ID for bench
+// testing Remote ID receivers such as esphome-rid. Wi-Fi beacon, Wi-Fi NAN, BLE 4 legacy and
 // BLE 5 Long Range (Coded PHY). Low power, clearly marked as a test.
 //
 // Not a compliant Remote ID transmitter. Do not fly it, do not use it outdoors.
@@ -14,6 +14,7 @@
 #include "driver/uart.h"
 #include "esp_event.h"
 #include "esp_log.h"
+#include "esp_app_desc.h"
 #include "esp_mac.h"
 #include "esp_netif.h"
 #include "esp_random.h"
@@ -36,7 +37,7 @@
 
 static const char *TAG = "rid_tb";
 
-#define UAS_ID "TEST-ESPHOME-RID-01"
+#define UAS_ID "TEST-RID-BEACON-01"
 #define OPERATOR_ID "TEST-OPERATOR"
 #define BLE_LEGACY_INSTANCE 0
 #define BLE_CODED_INSTANCE 1
@@ -191,7 +192,7 @@ static void fill_static(void)
     s_uas.BasicIDValid[0] = 1;
 
     s_uas.SelfID.DescType = ODID_DESC_TYPE_TEXT;
-    strncpy(s_uas.SelfID.Desc, "esphome-rid bench test", ODID_STR_SIZE);
+    strncpy(s_uas.SelfID.Desc, "rid-beacon bench test", ODID_STR_SIZE);
     s_uas.SelfIDValid = 1;
 
     s_uas.OperatorID.OperatorIdType = ODID_OPERATOR_ID;
@@ -442,8 +443,8 @@ void app_main(void)
     xTaskCreate(ble_task, "rid_ble", 4096, NULL, 5, NULL);
     xTaskCreate(console_task, "rid_console", 4096, NULL, 2, NULL);
 
-    ESP_LOGW(TAG, "FAKE Remote ID test transmitter running: id %s, Wi-Fi ch %d, MAC " MACSTR,
-             UAS_ID, CONFIG_RIDTB_WIFI_CHANNEL, MAC2STR(s_mac));
+    ESP_LOGW(TAG, "rid-beacon %s: FAKE Remote ID test transmitter, id %s, Wi-Fi ch %d, MAC " MACSTR,
+             esp_app_get_description()->version, UAS_ID, CONFIG_RIDTB_WIFI_CHANNEL, MAC2STR(s_mac));
     for (;;) {
         update_location();
         vTaskDelay(pdMS_TO_TICKS(1000));

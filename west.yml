@@ -1,0 +1,17 @@
+# West manifest for the nRF52840 build. Pins Zephyr and fetches only the
+# modules this firmware needs. Local use (from the folder that contains rid-beacon/):
+#   west init -l rid-beacon && west update -n -o=--depth=1
+manifest:
+  remotes:
+    - name: zephyrproject-rtos
+      url-base: https://github.com/zephyrproject-rtos
+  projects:
+    - name: zephyr
+      remote: zephyrproject-rtos
+      revision: v4.5.0
+      import:
+        name-allowlist:
+          - cmsis_6
+          - hal_nordic
+  self:
+    path: rid-beacon

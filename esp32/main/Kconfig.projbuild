@@ -1,4 +1,4 @@
-menu "RID test beacon"
+menu "rid-beacon"
 
     config RIDTB_CENTER_LAT_E7
         int "Circle center latitude (degrees * 1e7)"
