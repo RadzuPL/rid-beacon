@@ -10,6 +10,7 @@
 #include "config.h"
 #include "gps.h"
 #include "opendroneid.h"
+#include "sim.h"
 
 LOG_MODULE_REGISTER(rid, LOG_LEVEL_INF);
 
@@ -38,7 +39,7 @@ static double takeoff_lat, takeoff_lon;
 static float takeoff_alt;
 static atomic_t reset_takeoff;
 
-static const struct fix_gate gate = {
+static const struct fix_gate gate __maybe_unused = {
     .max_hdop = CONFIG_RID_GPS_MAX_HDOP_X10 / 10.0f,
     .min_sats = CONFIG_RID_GPS_MIN_SATS,
     .max_age_ms = 2500,
@@ -104,6 +105,31 @@ static void fill_location(ODID_UAS_Data *u, const struct gps_snapshot *g, bool o
     l->Status = (moving || high) ? ODID_STATUS_AIRBORNE : ODID_STATUS_GROUND;
     u->LocationValid = 1;
 }
+
+#if CONFIG_RID_SIM
+// Simulated flight: a circle around the center set with `rid pos`. The center
+// is the takeoff/operator point at geodetic altitude 0 m.
+static void fill_location_sim(ODID_UAS_Data *u, const struct sim_pos *p, int64_t now_ms)
+{
+    ODID_Location_data *l = &u->Location;
+    odid_initLocationData(l);
+    l->Status = ODID_STATUS_AIRBORNE;
+    l->Latitude = p->lat;
+    l->Longitude = p->lon;
+    l->AltitudeGeo = p->height_m;
+    l->HeightType = ODID_HEIGHT_REF_OVER_TAKEOFF;
+    l->Height = p->height_m;
+    l->SpeedHorizontal = p->speed_mps;
+    l->SpeedVertical = 0;
+    l->Direction = p->direction_deg;
+    l->HorizAccuracy = createEnumHorizontalAccuracy(3.0f);
+    l->VertAccuracy = createEnumVerticalAccuracy(3.0f);
+    l->SpeedAccuracy = createEnumSpeedAccuracy(1.0f);
+    // No real clock without GPS: uptime within the hour, accuracy unknown.
+    l->TimeStamp = (float)((now_ms / 100) % 36000) / 10.0f;
+    u->LocationValid = 1;
+}
+#endif
 
 static void fill_system(ODID_UAS_Data *u, const struct rid_config *c, const struct gps_snapshot *g,
                         bool ok)
@@ -215,8 +241,26 @@ static void rid_thread(void *a, void *b, void *c)
         struct rid_config cfg;
         struct gps_snapshot g;
         config_get(&cfg);
-        gps_get(&g);
         int64_t now = k_uptime_get();
+#if CONFIG_RID_SIM
+        struct sim_pos sp;
+        memset(&g, 0, sizeof(g));
+        bool ok = sim_get(now, &sp);
+        enum fix_status fs = ok ? FIX_OK : FIX_NONE;
+        if (ok) {
+            takeoff_valid = true;
+            takeoff_lat = sp.lat0;
+            takeoff_lon = sp.lon0;
+            takeoff_alt = 0;
+        } else {
+            takeoff_valid = false;
+        }
+        if (fs != last_fix) {
+            LOG_INF("simulation: %s", ok ? "circling" : "no center set (rid pos)");
+            last_fix = fs;
+        }
+#else
+        gps_get(&g);
         bool pps = gps_pps_recent(&g, now);
         enum fix_status fs = fix_usable(&g.nmea, &gate, now, g.epoch_ms, pps);
         bool ok = fs == FIX_OK;
@@ -233,10 +277,16 @@ static void rid_thread(void *a, void *b, void *c)
             takeoff_alt = g.nmea.alt_msl + g.nmea.geoid_sep;
             LOG_INF("takeoff point captured (kept in RAM only)");
         }
+#endif
 
         odid_initUasData(&uas);
         fill_static(&uas, &cfg);
+#if CONFIG_RID_SIM
+        if (ok) fill_location_sim(&uas, &sp, now);
+        else fill_location(&uas, &g, false, false);
+#else
         fill_location(&uas, &g, ok, pps);
+#endif
         fill_system(&uas, &cfg, &g, ok);
 
         k_mutex_lock(&st_lock, K_FOREVER);

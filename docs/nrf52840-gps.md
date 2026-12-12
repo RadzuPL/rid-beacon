@@ -142,6 +142,30 @@ firmware updates. Nothing personal is compiled into the image.
 | fast blinking | no usable fix: broadcasting identity, no position |
 | off | broadcasting stopped (`rid tx off`) |
 
+## Build without GPS (simulated circle)
+
+`rid-beacon-nrf52840-promicro-sim-v<version>.uf2` is for a bare board, like
+the old ESP32 bench beacon: a **fake** drone circles a point you set, at
+**0 m** (geodetic altitude and height above the point), radius 50 m, one lap
+per minute, status airborne. The operator/takeoff point is the circle center.
+Keep it on the desk, see [remote-id.md](remote-id.md#legal-notes-poland--eu).
+
+Until a point is set, nothing is broadcast as a position (Location "unknown")
+and the LED blinks fast. Set it over the USB console:
+
+| Command | What it does |
+|---|---|
+| `rid pos <lat> <lon>` | moves that point **500 m in a random direction** and stores only the result in flash; the typed point is neither stored nor printed |
+| `rid pos <lat> <lon> <distance_m>` | the same with another distance, 0–5000 m (0 = exactly that point) |
+| `rid pos clear` | forget the point |
+| `rid sim` | show center set or not, radius, height |
+| `rid sim radius <m>` / `rid sim height <m>` | change and store radius (0–5000) or height (−100…1000) |
+| `rid gps` | in this build: the simulation status and broadcast counters |
+
+The identity commands (`rid set ...`) work as in the GPS build. The settings
+survive restarts and UF2 updates. The Location timestamp comes from uptime
+(there is no real clock without GPS).
+
 ## Limits
 
 - **No Wi-Fi** on the nRF52840, so no Wi-Fi beacon or NAN. For those use an
@@ -317,6 +341,30 @@ firmware'u. Do obrazu nie jest wkompilowane nic osobistego.
 | krótki błysk co sekundę | jest użyteczny fix, nadaje z pozycją |
 | szybkie miganie | brak użytecznego fixa: nadaje tożsamość, bez pozycji |
 | zgaszona | nadawanie zatrzymane (`rid tx off`) |
+
+## Build bez GPS (symulowany okrąg)
+
+`rid-beacon-nrf52840-promicro-sim-v<wersja>.uf2` jest na gołą płytkę, jak
+dawny beacon testowy na ESP32: **fałszywy** dron krąży wokół ustawionego
+punktu na wysokości **0 m** (geodezyjnej i nad punktem), promień 50 m, jedno
+okrążenie na minutę, status w powietrzu. Punkt operatora/startu to środek
+okręgu. Trzymaj go na biurku, patrz [remote-id.md](remote-id.md#uwagi-prawne-polska-i-ue).
+
+Dopóki punkt nie jest ustawiony, żadna pozycja nie jest nadawana (Location
+„nieznane”), a dioda szybko miga. Ustawiasz go przez konsolę USB:
+
+| Komenda | Co robi |
+|---|---|
+| `rid pos <lat> <lon>` | przesuwa ten punkt o **500 m w losowym kierunku** i zapisuje we flashu tylko wynik; wpisany punkt nie jest ani zapisywany, ani wypisywany |
+| `rid pos <lat> <lon> <odległość_m>` | to samo z inną odległością, 0–5000 m (0 = dokładnie ten punkt) |
+| `rid pos clear` | zapomnij punkt |
+| `rid sim` | czy punkt jest ustawiony, promień, wysokość |
+| `rid sim radius <m>` / `rid sim height <m>` | zmiana i zapis promienia (0–5000) albo wysokości (−100…1000) |
+| `rid gps` | w tym buildzie: stan symulacji i liczniki nadawania |
+
+Komendy tożsamości (`rid set ...`) działają jak w buildzie z GPS. Ustawienia
+przetrwają restart i aktualizację przez UF2. Znacznik czasu w Location bierze
+się z czasu pracy płytki (bez GPS nie ma prawdziwego zegara).
 
 ## Ograniczenia
 

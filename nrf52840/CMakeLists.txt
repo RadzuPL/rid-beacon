@@ -19,6 +19,7 @@ target_sources(app PRIVATE
     # Encoder only; wifi.c is not needed (no Wi-Fi on the nRF52840)
     ${ODID}/opendroneid.c
 )
+target_sources_ifdef(CONFIG_RID_SIM app PRIVATE src/sim.c)
 target_include_directories(app PRIVATE src ${ODID})
 target_compile_definitions(app PRIVATE RID_VERSION="v${RID_VERSION}" ODID_AUTH_MAX_PAGES=1)
 set_source_files_properties(${ODID}/opendroneid.c PROPERTIES COMPILE_OPTIONS "-Wno-unused-function;-Wno-format;-Wno-double-promotion")

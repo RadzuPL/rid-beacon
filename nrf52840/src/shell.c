@@ -8,6 +8,7 @@
 #include "config.h"
 #include "gps.h"
 #include "rid.h"
+#include "sim.h"
 
 static int cmd_show(const struct shell *sh, size_t argc, char **argv)
 {
@@ -59,6 +60,67 @@ static int cmd_reset(const struct shell *sh, size_t argc, char **argv)
     return err;
 }
 
+#if CONFIG_RID_SIM
+static int cmd_pos(const struct shell *sh, size_t argc, char **argv)
+{
+    if (argc == 2 && !strcmp(argv[1], "clear")) {
+        sim_clear();
+        shell_print(sh, "center cleared: no position is broadcast until `rid pos` is set again");
+        return 0;
+    }
+    char *e1, *e2, *e3 = NULL;
+    double lat = argc > 2 ? strtod(argv[1], &e1) : 0, lon = argc > 2 ? strtod(argv[2], &e2) : 0;
+    double dist = argc > 3 ? strtod(argv[3], &e3) : 500;
+    if (argc < 3 || *e1 || *e2 || (e3 && *e3) || lat < -85 || lat > 85 || lon < -180 || lon > 180 ||
+        dist < 0 || dist > 5000) {
+        shell_error(sh, "usage: rid pos <lat> <lon> [distance_m 0..5000], e.g. rid pos 52.2297 21.0122");
+        return -EINVAL;
+    }
+    int err = sim_set_center(lat, lon, dist);
+    if (err) {
+        shell_error(sh, "saving failed: %d", err);
+        return err;
+    }
+    // The typed point is not printed back or stored, only the moved one.
+    shell_print(sh, "saved: the drone now circles %.0f m from that point, in a random direction", dist);
+    return 0;
+}
+
+static int cmd_sim(const struct shell *sh, size_t argc, char **argv)
+{
+    if (argc == 3) {
+        char *end;
+        long v = strtol(argv[2], &end, 10);
+        int err = -EINVAL;
+        if (*end == '\0' && !strcmp(argv[1], "radius")) err = sim_set_radius((int)v);
+        else if (*end == '\0' && !strcmp(argv[1], "height")) err = sim_set_height((int)v);
+        if (err) {
+            shell_error(sh, "usage: rid sim radius <0..5000> | rid sim height <-100..1000>");
+            return err;
+        }
+    }
+    int r, h;
+    bool set;
+    sim_describe(&r, &h, &set);
+    shell_print(sh, "simulation: center %s, radius %d m, height %d m, one lap per 60 s",
+                set ? "set" : "NOT set (rid pos <lat> <lon>)", r, h);
+    return 0;
+}
+
+static int cmd_gps_sim(const struct shell *sh, size_t argc, char **argv)
+{
+    ARG_UNUSED(argc);
+    ARG_UNUSED(argv);
+    struct rid_status r;
+    rid_get_status(&r);
+    cmd_sim(sh, 1, NULL);
+    shell_print(sh, "tx         %s, legacy %u, long range %u, errors %u", r.tx_on ? "on" : "OFF",
+                r.legacy_updates, r.coded_updates, r.tx_errors);
+    return 0;
+}
+#endif
+
+#if !CONFIG_RID_SIM
 static int cmd_gps(const struct shell *sh, size_t argc, char **argv)
 {
     ARG_UNUSED(argc);
@@ -82,6 +144,7 @@ static int cmd_gps(const struct shell *sh, size_t argc, char **argv)
     // Position deliberately not printed: the console log may end up in a bug report.
     return 0;
 }
+#endif
 
 static int cmd_nmea(const struct shell *sh, size_t argc, char **argv)
 {
@@ -113,7 +176,13 @@ SHELL_STATIC_SUBCMD_SET_CREATE(rid_cmds,
     SHELL_CMD_ARG(set, NULL, "rid set <key> <value>: uas_id id_type ua_type operator self_id category class",
                   cmd_set, 2, 8),
     SHELL_CMD_ARG(reset, NULL, "Back to defaults", cmd_reset, 1, 0),
+#if CONFIG_RID_SIM
+    SHELL_CMD_ARG(gps, NULL, "Simulation and broadcast status", cmd_gps_sim, 1, 0),
+    SHELL_CMD_ARG(pos, NULL, "rid pos <lat> <lon> [distance_m] | rid pos clear", cmd_pos, 2, 2),
+    SHELL_CMD_ARG(sim, NULL, "rid sim [radius <m> | height <m>]", cmd_sim, 1, 2),
+#else
     SHELL_CMD_ARG(gps, NULL, "GPS and broadcast status", cmd_gps, 1, 0),
+#endif
     SHELL_CMD_ARG(nmea, NULL, "rid nmea on|off: echo raw NMEA", cmd_nmea, 2, 0),
     SHELL_CMD_ARG(tx, NULL, "rid tx on|off: stop/start broadcasting", cmd_tx, 2, 0),
     SHELL_CMD_ARG(takeoff, NULL, "Forget the takeoff point", cmd_takeoff, 1, 0),

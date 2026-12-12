@@ -166,6 +166,9 @@ Notes:
 
 ## What this repository transmits
 
+The nRF52840 `sim` build (no GPS) sends the same as the GPS build, but its
+Location is a 50 m circle at 0 m around a point set over USB.
+
 | Message | ESP32 bench beacon (fake) | nRF52840 + GPS |
 |---|---|---|
 | Basic ID | `TEST-RID-BEACON-01`, serial number, multirotor | configurable over USB, default `RIDB-<chip ID>` |
@@ -397,6 +400,9 @@ Uwagi:
 | Self-ID, Authentication | opcjonalnie | opcjonalnie |
 
 ## Co nadaje to repozytorium
+
+Build `sim` na nRF52840 (bez GPS) nadaje to samo co build z GPS, ale jego
+Location to okrąg 50 m na wysokości 0 m wokół punktu ustawionego przez USB.
 
 | Wiadomość | Beacon testowy ESP32 (fałszywy) | nRF52840 + GPS |
 |---|---|---|

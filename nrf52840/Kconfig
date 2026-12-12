@@ -43,6 +43,28 @@ config RID_BLE_LONG_RANGE
 	bool "Also broadcast BLE 5 Long Range (Coded PHY)"
 	default y
 
+config RID_SIM
+	bool "Simulated flight instead of GPS"
+	help
+	  Build for a board without GPS: the drone circles a point set over
+	  the USB console (`rid pos <lat> <lon>`), moved 500 m in a random
+	  direction and kept in flash. Nothing is broadcast as a position
+	  until a point is set. Used by the "sim" release image (sim.conf).
+
+if RID_SIM
+
+config RID_SIM_RADIUS_M
+	int "Default circle radius (m)"
+	default 50
+	range 0 5000
+
+config RID_SIM_HEIGHT_M
+	int "Default flight height above the center point (m)"
+	default 0
+	range -100 1000
+
+endif
+
 endmenu
 
 source "Kconfig.zephyr"

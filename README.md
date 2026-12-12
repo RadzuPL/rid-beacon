@@ -9,6 +9,7 @@ Direct Remote ID **transmitters** for testing Remote ID receivers (for example
 |---|---|---|---|
 | [`esp32/`](esp32) | ESP32, ESP32-S3, ESP32-C3, ESP32-C6 | **fake**: a circle around a point you choose | Wi-Fi beacon, Wi-Fi NAN, BLE 4 legacy, BLE 5 Long Range (not on classic ESP32) |
 | [`nrf52840/`](nrf52840) | Pro Micro nRF52840 / nice!nano + GPS ATGM336H | **real**, from the GPS; nothing when there is no fix | BLE 4 legacy, BLE 5 Long Range |
+| [`nrf52840/`](nrf52840), `sim` build | Pro Micro nRF52840 / nice!nano, no GPS | **fake**: a circle around a point you set over USB, height 0 m | BLE 4 legacy, BLE 5 Long Range |
 
 > **Not a certified Remote ID module.** It does not make a drone compliant
 > where Remote ID is required. Read [docs/remote-id.md](docs/remote-id.md#legal-notes-poland--eu)
@@ -26,7 +27,8 @@ Download the image from [Releases](../../releases/latest):
 
 | File | Board | How to flash |
 |---|---|---|
-| `rid-beacon-nrf52840-promicro-v<version>.uf2` | Pro Micro nRF52840 / nice!nano (Adafruit UF2 bootloader) | double-tap RST, copy the file to the USB drive that appears |
+| `rid-beacon-nrf52840-promicro-v<version>.uf2` | Pro Micro nRF52840 / nice!nano + GPS (Adafruit UF2 bootloader) | double-tap RST, copy the file to the USB drive that appears |
+| `rid-beacon-nrf52840-promicro-sim-v<version>.uf2` | the same board **without GPS** (simulated circle) | as above |
 | `rid-beacon-<chip>-v<version>.bin` (esp32, esp32s3, esp32c3, esp32c6) | ESP32 board | [esptool-js](https://espressif.github.io/esptool-js/) in Chrome/Edge, offset `0x0` |
 | `manifest.json`, `SHA256SUMS.txt` | – | version, size and SHA-256 of every image |
 
@@ -61,6 +63,8 @@ cd esp32 && idf.py set-target esp32c3 && idf.py build
 # nRF52840 (Zephyr SDK installed), from the folder that contains rid-beacon/
 west init -l rid-beacon && west update -n -o=--depth=1
 west build -b promicro_nrf52840/nrf52840/uf2 -d build rid-beacon/nrf52840
+# without GPS (simulated circle):
+west build -b promicro_nrf52840/nrf52840/uf2 -d build-sim rid-beacon/nrf52840 -- -DEXTRA_CONF_FILE=sim.conf
 ```
 
 ## License
@@ -82,6 +86,7 @@ Apache License 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 |---|---|---|---|
 | [`esp32/`](esp32) | ESP32, ESP32-S3, ESP32-C3, ESP32-C6 | **fałszywa**: okrąg wokół wybranego punktu | Wi-Fi beacon, Wi-Fi NAN, BLE 4 legacy, BLE 5 Long Range (bez klasycznego ESP32) |
 | [`nrf52840/`](nrf52840) | Pro Micro nRF52840 / nice!nano + GPS ATGM336H | **prawdziwa**, z GPS; bez fixa żadnej | BLE 4 legacy, BLE 5 Long Range |
+| [`nrf52840/`](nrf52840), build `sim` | Pro Micro nRF52840 / nice!nano, bez GPS | **fałszywa**: okrąg wokół punktu ustawionego przez USB, wysokość 0 m | BLE 4 legacy, BLE 5 Long Range |
 
 > **To nie jest certyfikowany moduł Remote ID.** Nie sprawia, że dron spełnia
 > wymagania tam, gdzie Remote ID jest obowiązkowe. Zanim nadasz cokolwiek poza
@@ -99,7 +104,8 @@ Pobierz obraz z [Releases](../../releases/latest):
 
 | Plik | Płytka | Jak wgrać |
 |---|---|---|
-| `rid-beacon-nrf52840-promicro-v<wersja>.uf2` | Pro Micro nRF52840 / nice!nano (bootloader Adafruit UF2) | dwa razy szybko RST, skopiuj plik na dysk USB, który się pojawi |
+| `rid-beacon-nrf52840-promicro-v<wersja>.uf2` | Pro Micro nRF52840 / nice!nano + GPS (bootloader Adafruit UF2) | dwa razy szybko RST, skopiuj plik na dysk USB, który się pojawi |
+| `rid-beacon-nrf52840-promicro-sim-v<wersja>.uf2` | ta sama płytka **bez GPS** (symulowany okrąg) | jak wyżej |
 | `rid-beacon-<chip>-v<wersja>.bin` (esp32, esp32s3, esp32c3, esp32c6) | płytka ESP32 | [esptool-js](https://espressif.github.io/esptool-js/) w Chrome/Edge, offset `0x0` |
 | `manifest.json`, `SHA256SUMS.txt` | – | wersja, rozmiar i SHA-256 każdego obrazu |
 
@@ -134,6 +140,8 @@ cd esp32 && idf.py set-target esp32c3 && idf.py build
 # nRF52840 (zainstalowane Zephyr SDK), z katalogu, w którym leży rid-beacon/
 west init -l rid-beacon && west update -n -o=--depth=1
 west build -b promicro_nrf52840/nrf52840/uf2 -d build rid-beacon/nrf52840
+# bez GPS (symulowany okrąg):
+west build -b promicro_nrf52840/nrf52840/uf2 -d build-sim rid-beacon/nrf52840 -- -DEXTRA_CONF_FILE=sim.conf
 ```
 
 ## Licencja

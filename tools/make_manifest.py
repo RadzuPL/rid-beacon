@@ -4,7 +4,7 @@
 
 Usage: make_manifest.py <version> <out.json> <file>...
 File names must look like rid-beacon-<target>-v<version>.<bin|uf2>, where
-<target> is a chip (esp32c3) or chip-board (nrf52840-promicro).
+<target> is a chip (esp32c3) or chip-board[-variant] (nrf52840-promicro-sim).
 """
 import hashlib
 import json
@@ -27,7 +27,7 @@ def main() -> int:
     builds = []
     for path in sorted(files):
         name = os.path.basename(path)
-        m = re.fullmatch(r"rid-beacon-([a-z0-9]+)(?:-([a-z0-9]+))?-" + re.escape(tag) + r"(\.bin|\.uf2)", name)
+        m = re.fullmatch(r"rid-beacon-([a-z0-9]+)(?:-([a-z0-9-]+?))?-" + re.escape(tag) + r"(\.bin|\.uf2)", name)
         if not m:
             print(f"unexpected file name: {name}", file=sys.stderr)
             return 1

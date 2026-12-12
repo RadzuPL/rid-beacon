@@ -88,7 +88,9 @@ jobs:
       matrix:
         include:
           # Pro Micro nRF52840 / nice!nano clones with the Adafruit UF2 bootloader
-          - { board: promicro_nrf52840/nrf52840/uf2, image: nrf52840-promicro, file: zephyr.uf2, ext: uf2 }
+          - { board: promicro_nrf52840/nrf52840/uf2, image: nrf52840-promicro, file: zephyr.uf2, ext: uf2, conf: "" }
+          # same board without GPS: simulated circle around a point set over USB
+          - { board: promicro_nrf52840/nrf52840/uf2, image: nrf52840-promicro-sim, file: zephyr.uf2, ext: uf2, conf: sim.conf }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -104,7 +106,9 @@ jobs:
           toolchains: arm-zephyr-eabi
       - name: Build
         run: |
-          west build -b ${{ matrix.board }} -d build rid-beacon/nrf52840
+          extra=""
+          if [ -n "${{ matrix.conf }}" ]; then extra="-DEXTRA_CONF_FILE=${{ matrix.conf }}"; fi
+          west build -b ${{ matrix.board }} -d build rid-beacon/nrf52840 -- $extra
           cp build/zephyr/${{ matrix.file }} rid-beacon-${{ matrix.image }}.${{ matrix.ext }}
       - uses: actions/upload-artifact@v4
         with:

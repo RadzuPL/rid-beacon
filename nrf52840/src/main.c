@@ -9,6 +9,7 @@
 #include "config.h"
 #include "gps.h"
 #include "rid.h"
+#include "sim.h"
 
 LOG_MODULE_REGISTER(main, LOG_LEVEL_INF);
 
@@ -23,7 +24,12 @@ int main(void)
 {
     LOG_INF("rid-beacon %s", RID_VERSION);
     config_init();
+#if CONFIG_RID_SIM
+    sim_init();
+    LOG_WRN("SIMULATED flight, no GPS: set the circle center with `rid pos <lat> <lon>`");
+#else
     gps_start();
+#endif
     if (rid_start() != 0) LOG_ERR("Bluetooth failed, nothing will be broadcast");
 
 #if HAVE_LED
