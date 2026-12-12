@@ -21,6 +21,7 @@ static bool center_set;
 static double c_lat, c_lon;
 static int radius_m = CONFIG_RID_SIM_RADIUS_M;
 static int height_m = CONFIG_RID_SIM_HEIGHT_M;
+static int offset_m = CONFIG_RID_SIM_OFFSET_M;
 
 static int h_set(const char *name, size_t len, settings_read_cb read_cb, void *cb_arg)
 {
@@ -36,6 +37,7 @@ static int h_set(const char *name, size_t len, settings_read_cb read_cb, void *c
     if (len != sizeof(i) || read_cb(cb_arg, &i, sizeof(i)) != sizeof(i)) return -EINVAL;
     if (!strcmp(name, "radius")) radius_m = i;
     else if (!strcmp(name, "height")) height_m = i;
+    else if (!strcmp(name, "offset")) offset_m = i;
     else return -ENOENT;
     return 0;
 }
@@ -118,6 +120,20 @@ int sim_set_height(int h)
 {
     if (h < -100 || h > 1000) return -EINVAL;
     return save_int("sim/height", &height_m, h);
+}
+
+int sim_set_offset(int o)
+{
+    if (o < 0 || o > 5000) return -EINVAL;
+    return save_int("sim/offset", &offset_m, o);
+}
+
+int sim_get_offset(void)
+{
+    k_mutex_lock(&sim_lock, K_FOREVER);
+    int o = offset_m;
+    k_mutex_unlock(&sim_lock);
+    return o;
 }
 
 void sim_describe(int *r, int *h, bool *set)

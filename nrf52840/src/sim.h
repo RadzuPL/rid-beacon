@@ -23,4 +23,7 @@ int sim_set_center(double lat, double lon, double dist_m);
 int sim_clear(void);
 int sim_set_radius(int radius_m);
 int sim_set_height(int height_m);
+// Default distance for `rid pos` without an explicit distance.
+int sim_set_offset(int offset_m);
+int sim_get_offset(void);
 void sim_describe(int *radius_m, int *height_m, bool *center_set);

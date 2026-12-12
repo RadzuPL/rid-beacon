@@ -58,6 +58,14 @@ config RID_SIM_RADIUS_M
 	default 50
 	range 0 5000
 
+config RID_SIM_OFFSET_M
+	int "Default offset of the point given to rid pos (m)"
+	default 500
+	range 0 5000
+	help
+	  `rid pos <lat> <lon>` moves the typed point this far in a random
+	  direction. Changeable at runtime with `rid sim offset <m>`.
+
 config RID_SIM_HEIGHT_M
 	int "Default flight height above the center point (m)"
 	default 0

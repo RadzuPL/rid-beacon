@@ -70,7 +70,7 @@ static int cmd_pos(const struct shell *sh, size_t argc, char **argv)
     }
     char *e1, *e2, *e3 = NULL;
     double lat = argc > 2 ? strtod(argv[1], &e1) : 0, lon = argc > 2 ? strtod(argv[2], &e2) : 0;
-    double dist = argc > 3 ? strtod(argv[3], &e3) : 500;
+    double dist = argc > 3 ? strtod(argv[3], &e3) : sim_get_offset();
     if (argc < 3 || *e1 || *e2 || (e3 && *e3) || lat < -85 || lat > 85 || lon < -180 || lon > 180 ||
         dist < 0 || dist > 5000) {
         shell_error(sh, "usage: rid pos <lat> <lon> [distance_m 0..5000], e.g. rid pos 52.2297 21.0122");
@@ -94,8 +94,9 @@ static int cmd_sim(const struct shell *sh, size_t argc, char **argv)
         int err = -EINVAL;
         if (*end == '\0' && !strcmp(argv[1], "radius")) err = sim_set_radius((int)v);
         else if (*end == '\0' && !strcmp(argv[1], "height")) err = sim_set_height((int)v);
+        else if (*end == '\0' && !strcmp(argv[1], "offset")) err = sim_set_offset((int)v);
         if (err) {
-            shell_error(sh, "usage: rid sim radius <0..5000> | rid sim height <-100..1000>");
+            shell_error(sh, "usage: rid sim radius <0..5000> | height <-100..1000> | offset <0..5000>");
             return err;
         }
     }
@@ -104,6 +105,7 @@ static int cmd_sim(const struct shell *sh, size_t argc, char **argv)
     sim_describe(&r, &h, &set);
     shell_print(sh, "simulation: center %s, radius %d m, height %d m, one lap per 60 s",
                 set ? "set" : "NOT set (rid pos <lat> <lon>)", r, h);
+    shell_print(sh, "rid pos offset: %d m in a random direction", sim_get_offset());
     return 0;
 }
 
@@ -179,7 +181,7 @@ SHELL_STATIC_SUBCMD_SET_CREATE(rid_cmds,
 #if CONFIG_RID_SIM
     SHELL_CMD_ARG(gps, NULL, "Simulation and broadcast status", cmd_gps_sim, 1, 0),
     SHELL_CMD_ARG(pos, NULL, "rid pos <lat> <lon> [distance_m] | rid pos clear", cmd_pos, 2, 2),
-    SHELL_CMD_ARG(sim, NULL, "rid sim [radius <m> | height <m>]", cmd_sim, 1, 2),
+    SHELL_CMD_ARG(sim, NULL, "rid sim [radius <m> | height <m> | offset <m>]", cmd_sim, 1, 2),
 #else
     SHELL_CMD_ARG(gps, NULL, "GPS and broadcast status", cmd_gps, 1, 0),
 #endif

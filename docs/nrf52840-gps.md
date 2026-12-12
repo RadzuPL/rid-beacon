@@ -155,10 +155,11 @@ and the LED blinks fast. Set it over the USB console:
 
 | Command | What it does |
 |---|---|
-| `rid pos <lat> <lon>` | moves that point **500 m in a random direction** and stores only the result in flash; the typed point is neither stored nor printed |
-| `rid pos <lat> <lon> <distance_m>` | the same with another distance, 0–5000 m (0 = exactly that point) |
+| `rid sim offset <m>` | **set this first**: how far `rid pos` moves the point, 0–5000 m, stored in flash (default 500, 0 = exactly the point) |
+| `rid pos <lat> <lon>` | moves that point by the offset **in a random direction** and stores only the result in flash; the typed point is neither stored nor printed |
+| `rid pos <lat> <lon> <distance_m>` | the same with a one-off distance, 0–5000 m |
 | `rid pos clear` | forget the point |
-| `rid sim` | show center set or not, radius, height |
+| `rid sim` | show center set or not, radius, height, offset |
 | `rid sim radius <m>` / `rid sim height <m>` | change and store radius (0–5000) or height (−100…1000) |
 | `rid gps` | in this build: the simulation status and broadcast counters |
 
@@ -355,10 +356,11 @@ Dopóki punkt nie jest ustawiony, żadna pozycja nie jest nadawana (Location
 
 | Komenda | Co robi |
 |---|---|
-| `rid pos <lat> <lon>` | przesuwa ten punkt o **500 m w losowym kierunku** i zapisuje we flashu tylko wynik; wpisany punkt nie jest ani zapisywany, ani wypisywany |
-| `rid pos <lat> <lon> <odległość_m>` | to samo z inną odległością, 0–5000 m (0 = dokładnie ten punkt) |
+| `rid sim offset <m>` | **ustaw najpierw**: o ile `rid pos` odsuwa punkt, 0–5000 m, zapisywane we flashu (domyślnie 500, 0 = dokładnie ten punkt) |
+| `rid pos <lat> <lon>` | przesuwa ten punkt o to odsunięcie **w losowym kierunku** i zapisuje we flashu tylko wynik; wpisany punkt nie jest ani zapisywany, ani wypisywany |
+| `rid pos <lat> <lon> <odległość_m>` | to samo z jednorazową odległością, 0–5000 m |
 | `rid pos clear` | zapomnij punkt |
-| `rid sim` | czy punkt jest ustawiony, promień, wysokość |
+| `rid sim` | czy punkt jest ustawiony, promień, wysokość, odsunięcie |
 | `rid sim radius <m>` / `rid sim height <m>` | zmiana i zapis promienia (0–5000) albo wysokości (−100…1000) |
 | `rid gps` | w tym buildzie: stan symulacji i liczniki nadawania |
 
